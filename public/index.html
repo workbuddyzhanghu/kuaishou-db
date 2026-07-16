@@ -1,0 +1,605 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>快手脚本爆量库 - 云端共享版</title>
+  <style>
+    * { margin: 0; padding: 0; box-sizing: border-box; }
+    body {
+      font-family: -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, 'PingFang SC', 'Microsoft YaHei', sans-serif;
+      background: #f0f2f5; color: #333; min-height: 100vh;
+    }
+    .topbar {
+      background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
+      color: #fff; padding: 14px 24px; display: flex; align-items: center;
+      justify-content: space-between; box-shadow: 0 2px 8px rgba(0,0,0,0.15);
+      position: sticky; top: 0; z-index: 100;
+    }
+    .topbar h1 { font-size: 20px; font-weight: 700; }
+    .topbar .badge { font-size: 12px; background: rgba(255,255,255,0.2); padding: 3px 10px; border-radius: 12px; margin-left: 10px; }
+    .topbar .actions { display: flex; gap: 10px; }
+    .btn {
+      padding: 8px 16px; border: none; border-radius: 8px; cursor: pointer;
+      font-size: 14px; font-weight: 500; transition: all 0.2s;
+    }
+    .btn-primary { background: #fff; color: #667eea; }
+    .btn-primary:hover { background: #f0f0ff; transform: translateY(-1px); }
+    .btn-ghost { background: rgba(255,255,255,0.15); color: #fff; border: 1px solid rgba(255,255,255,0.3); }
+    .btn-ghost:hover { background: rgba(255,255,255,0.25); }
+    .btn-blue { background: #4f7cff; color: #fff; }
+    .btn-blue:hover { background: #3a6ae0; }
+    .btn-danger { background: #ff4d4f; color: #fff; }
+    .btn-danger:hover { background: #e03e40; }
+    .btn-sm { padding: 5px 10px; font-size: 12px; }
+    .btn-gray { background: #e8e8e8; color: #666; }
+    .btn-gray:hover { background: #d8d8d8; }
+
+    .layout { display: flex; gap: 0; min-height: calc(100vh - 56px); }
+    .sidebar {
+      width: 230px; background: #fff; border-right: 1px solid #e8e8e8;
+      padding: 16px 0; flex-shrink: 0; overflow-y: auto;
+    }
+    .sidebar-section { margin-bottom: 20px; }
+    .sidebar-title {
+      font-size: 12px; color: #999; font-weight: 600;
+      padding: 0 16px 8px; text-transform: uppercase; letter-spacing: 1px;
+    }
+    .sidebar-item {
+      display: flex; align-items: center; justify-content: space-between;
+      padding: 8px 16px; cursor: pointer; font-size: 14px; color: #444;
+      transition: all 0.15s; border-left: 3px solid transparent;
+    }
+    .sidebar-item:hover { background: #f5f5f5; }
+    .sidebar-item.active { background: #f0f4ff; color: #4f7cff; border-left-color: #4f7cff; font-weight: 600; }
+    .sidebar-item .count { background: #f0f0f0; color: #666; font-size: 12px; padding: 2px 8px; border-radius: 10px; min-width: 28px; text-align: center; }
+    .sidebar-item.active .count { background: #4f7cff; color: #fff; }
+    .sidebar-item .fire { color: #ff4d4f; font-size: 12px; margin-left: 4px; }
+
+    .main { flex: 1; padding: 20px; overflow-x: auto; }
+    .stat-row { display: flex; gap: 14px; margin-bottom: 20px; flex-wrap: wrap; }
+    .stat-card {
+      background: #fff; border-radius: 12px; padding: 18px 22px;
+      flex: 1; min-width: 150px; box-shadow: 0 2px 8px rgba(0,0,0,0.06);
+      display: flex; align-items: center; gap: 14px;
+    }
+    .stat-icon { width: 48px; height: 48px; border-radius: 12px; display: flex; align-items: center; justify-content: center; font-size: 24px; flex-shrink: 0; }
+    .stat-info .num { font-size: 28px; font-weight: 700; line-height: 1; }
+    .stat-info .label { font-size: 13px; color: #888; margin-top: 4px; }
+
+    .filter-bar {
+      background: #fff; border-radius: 12px; padding: 14px 18px;
+      margin-bottom: 16px; display: flex; gap: 12px; flex-wrap: wrap;
+      align-items: center; box-shadow: 0 1px 4px rgba(0,0,0,0.05);
+    }
+    .filter-bar select, .filter-bar input { padding: 7px 12px; border: 1px solid #ddd; border-radius: 8px; font-size: 13px; outline: none; }
+    .filter-bar select:focus, .filter-bar input:focus { border-color: #4f7cff; }
+    .filter-bar input { flex: 1; min-width: 180px; }
+
+    .table-wrap { background: #fff; border-radius: 12px; overflow: hidden; box-shadow: 0 2px 8px rgba(0,0,0,0.06); }
+    table { width: 100%; border-collapse: collapse; font-size: 13px; }
+    thead { background: #fafafa; }
+    th { padding: 12px 14px; text-align: left; font-weight: 600; color: #666; border-bottom: 2px solid #f0f0f0; white-space: nowrap; }
+    td { padding: 11px 14px; border-bottom: 1px solid #f5f5f5; vertical-align: middle; }
+    tbody tr { transition: background 0.15s; cursor: pointer; }
+    tbody tr:hover { background: #f9faff; }
+    .tag { display: inline-block; padding: 3px 10px; border-radius: 6px; font-size: 12px; font-weight: 500; }
+    .tag-ai { background: #f0f4ff; color: #4f7cff; }
+    .tag-live { background: #fff7e6; color: #fa8c16; }
+    .tag-fire { background: #fff1f0; color: #ff4d4f; }
+    .tag-gray { background: #f5f5f5; color: #888; }
+    .tag-green { background: #f6ffed; color: #52c41a; }
+    .empty-row { text-align: center; padding: 40px; color: #999; }
+    .video-link-icon { color: #4f7cff; text-decoration: none; font-size: 16px; }
+
+    .pagination { display: flex; justify-content: center; align-items: center; gap: 8px; margin-top: 16px; }
+    .pagination button { padding: 6px 12px; border: 1px solid #ddd; background: #fff; border-radius: 6px; cursor: pointer; font-size: 13px; }
+    .pagination button.active { background: #4f7cff; color: #fff; border-color: #4f7cff; }
+    .pagination button:disabled { opacity: 0.4; cursor: not-allowed; }
+    .pagination .info { color: #888; font-size: 13px; margin: 0 8px; }
+
+    .modal-overlay { position: fixed; inset: 0; background: rgba(0,0,0,0.45); z-index: 200; display: none; align-items: flex-start; justify-content: center; padding: 30px 20px; overflow-y: auto; }
+    .modal-overlay.show { display: flex; }
+    .modal { background: #fff; border-radius: 16px; width: 100%; max-width: 680px; max-height: 90vh; overflow-y: auto; box-shadow: 0 20px 60px rgba(0,0,0,0.2); }
+    .modal-header { padding: 18px 24px; border-bottom: 1px solid #f0f0f0; display: flex; justify-content: space-between; align-items: center; position: sticky; top: 0; background: #fff; border-radius: 16px 16px 0 0; z-index: 1; }
+    .modal-header h2 { font-size: 18px; }
+    .modal-close { background: none; border: none; font-size: 22px; cursor: pointer; color: #999; line-height: 1; }
+    .modal-body { padding: 24px; }
+
+    .form-group { margin-bottom: 18px; }
+    .form-label { display: block; font-size: 13px; font-weight: 600; color: #444; margin-bottom: 6px; }
+    .form-label .req { color: #ff4d4f; }
+    .form-input, .form-select, .form-textarea {
+      width: 100%; padding: 9px 12px; border: 1px solid #ddd;
+      border-radius: 8px; font-size: 14px; outline: none; font-family: inherit;
+    }
+    .form-input:focus, .form-select:focus, .form-textarea:focus { border-color: #4f7cff; box-shadow: 0 0 0 3px rgba(79,124,255,0.1); }
+    .form-textarea { resize: vertical; min-height: 80px; }
+    .form-row { display: flex; gap: 14px; }
+    .form-row > .form-group { flex: 1; }
+
+    .checkbox-group { display: flex; gap: 12px; flex-wrap: wrap; }
+    .checkbox-item { display: flex; align-items: center; gap: 5px; cursor: pointer; padding: 6px 14px; border: 1px solid #ddd; border-radius: 8px; font-size: 13px; transition: all 0.15s; }
+    .checkbox-item:hover { border-color: #4f7cff; }
+    .checkbox-item input { accent-color: #4f7cff; }
+    .checkbox-item.checked { background: #f0f4ff; border-color: #4f7cff; color: #4f7cff; }
+
+    .switch-row { display: flex; align-items: center; gap: 10px; }
+    .switch { position: relative; width: 44px; height: 24px; }
+    .switch input { opacity: 0; width: 0; height: 0; }
+    .slider { position: absolute; inset: 0; background: #ccc; border-radius: 24px; cursor: pointer; transition: 0.3s; }
+    .slider:before { content: ''; position: absolute; height: 18px; width: 18px; left: 3px; bottom: 3px; background: #fff; border-radius: 50%; transition: 0.3s; }
+    .switch input:checked + .slider { background: #ff4d4f; }
+    .switch input:checked + .slider:before { transform: translateX(20px); }
+
+    .detail-row { display: flex; padding: 10px 0; border-bottom: 1px solid #f5f5f5; }
+    .detail-label { width: 110px; color: #888; font-size: 13px; flex-shrink: 0; }
+    .detail-value { flex: 1; font-size: 14px; word-break: break-all; }
+
+    .chart-section { background: #fff; border-radius: 12px; padding: 20px; margin-bottom: 16px; box-shadow: 0 2px 8px rgba(0,0,0,0.06); }
+    .chart-title { font-size: 16px; font-weight: 600; margin-bottom: 14px; }
+    .bar-chart { display: flex; flex-direction: column; gap: 10px; }
+    .bar-row { display: flex; align-items: center; gap: 10px; }
+    .bar-label { width: 120px; font-size: 13px; text-align: right; flex-shrink: 0; }
+    .bar-track { flex: 1; height: 26px; background: #f5f5f5; border-radius: 6px; overflow: hidden; position: relative; }
+    .bar-fill { height: 100%; border-radius: 6px; transition: width 0.5s; display: flex; align-items: center; padding-left: 10px; color: #fff; font-size: 12px; font-weight: 600; }
+    .bar-fill.blue { background: linear-gradient(90deg, #4f7cff, #764ba2); }
+    .bar-fill.orange { background: linear-gradient(90deg, #fa8c16, #ffa940); }
+    .bar-fill.red { background: linear-gradient(90deg, #ff4d4f, #ff7875); }
+    .bar-fill.green { background: linear-gradient(90deg, #52c41a, #73d13d); }
+
+    .toast { position: fixed; top: 70px; right: 24px; background: #333; color: #fff; padding: 12px 20px; border-radius: 8px; font-size: 14px; z-index: 300; transform: translateX(400px); transition: transform 0.3s; }
+    .toast.show { transform: translateX(0); }
+    .toast.success { background: #52c41a; }
+    .toast.error { background: #ff4d4f; }
+
+    .tabs { display: flex; gap: 0; margin-bottom: 16px; border-bottom: 2px solid #f0f0f0; }
+    .tab { padding: 10px 20px; cursor: pointer; font-size: 15px; font-weight: 500; color: #888; border-bottom: 3px solid transparent; margin-bottom: -2px; transition: all 0.2s; }
+    .tab.active { color: #4f7cff; border-bottom-color: #4f7cff; }
+
+    @media (max-width: 768px) { .sidebar { display: none; } .stat-card { min-width: 120px; } }
+  </style>
+</head>
+<body>
+
+<div class="topbar">
+  <div style="display:flex;align-items:center;">
+    <h1>快手脚本爆量库</h1>
+    <span class="badge">云端共享版</span>
+  </div>
+  <div class="actions">
+    <button class="btn btn-ghost" onclick="exportCSV()">导出CSV</button>
+    <button class="btn btn-primary" onclick="openForm()">+ 录入新视频</button>
+  </div>
+</div>
+
+<div class="layout">
+  <div class="sidebar" id="sidebar">
+    <div class="sidebar-section">
+      <div class="sidebar-title">全部</div>
+      <div class="sidebar-item active" onclick="filterBy('all', this)">
+        <span>全部视频</span><span class="count" id="count-all">0</span>
+      </div>
+      <div class="sidebar-item" onclick="filterBy('explosive', this)">
+        <span>爆量视频 <span class="fire">🔥</span></span>
+        <span class="count" id="count-explosive">0</span>
+      </div>
+    </div>
+    <div class="sidebar-section">
+      <div class="sidebar-title">制作类型</div>
+      <div class="sidebar-item" onclick="filterBy('make_type', 'AI类', this)">
+        <span>AI类</span><span class="count" id="count-ai">0</span>
+      </div>
+      <div class="sidebar-item" onclick="filterBy('make_type', '口播实拍类', this)">
+        <span>口播实拍类</span><span class="count" id="count-live">0</span>
+      </div>
+    </div>
+    <div class="sidebar-section">
+      <div class="sidebar-title">痛点选择</div>
+      <div class="sidebar-item" onclick="filterBy('pain_point', '护眼类', this)"><span>护眼类</span><span class="count" id="count-pp-1">0</span></div>
+      <div class="sidebar-item" onclick="filterBy('pain_point', '祛湿减肥类', this)"><span>祛湿减肥类</span><span class="count" id="count-pp-2">0</span></div>
+      <div class="sidebar-item" onclick="filterBy('pain_point', '排便类', this)"><span>排便类</span><span class="count" id="count-pp-3">0</span></div>
+      <div class="sidebar-item" onclick="filterBy('pain_point', '关节类', this)"><span>关节类</span><span class="count" id="count-pp-4">0</span></div>
+      <div class="sidebar-item" onclick="filterBy('pain_point', '耳问题类', this)"><span>耳问题类</span><span class="count" id="count-pp-5">0</span></div>
+      <div class="sidebar-item" onclick="filterBy('pain_point', '皮肤类', this)"><span>皮肤类</span><span class="count" id="count-pp-6">0</span></div>
+      <div class="sidebar-item" onclick="filterBy('pain_point', '美白祛斑类', this)"><span>美白祛斑类</span><span class="count" id="count-pp-7">0</span></div>
+      <div class="sidebar-item" onclick="filterBy('pain_point', '口臭类', this)"><span>口臭类</span><span class="count" id="count-pp-8">0</span></div>
+    </div>
+  </div>
+
+  <div class="main">
+    <div class="tabs">
+      <div class="tab active" id="tab-list" onclick="switchTab('list')">视频列表</div>
+      <div class="tab" id="tab-board" onclick="switchTab('board')">数据看板</div>
+    </div>
+
+    <div id="view-list">
+      <div class="stat-row">
+        <div class="stat-card"><div class="stat-icon" style="background:#f0f4ff;">📊</div><div class="stat-info"><div class="num" id="stat-total">0</div><div class="label">总视频数</div></div></div>
+        <div class="stat-card"><div class="stat-icon" style="background:#fff1f0;">🔥</div><div class="stat-info"><div class="num" id="stat-explosive">0</div><div class="label">爆量视频</div></div></div>
+        <div class="stat-card"><div class="stat-icon" style="background:#fff7e6;">📈</div><div class="stat-info"><div class="num" id="stat-rate">0%</div><div class="label">爆量率</div></div></div>
+        <div class="stat-card"><div class="stat-icon" style="background:#f6ffed;">🎬</div><div class="stat-info"><div class="num" id="stat-ai">0</div><div class="label">AI类制作</div></div></div>
+      </div>
+
+      <div class="filter-bar">
+        <select id="f-make-type" onchange="loadVideos()">
+          <option value="">全部制作类型</option>
+          <option value="AI类">AI类</option>
+          <option value="口播实拍类">口播实拍类</option>
+        </select>
+        <select id="f-content-style" onchange="loadVideos()"><option value="">全部内容风格</option></select>
+        <select id="f-pain-point" onchange="loadVideos()">
+          <option value="">全部痛点</option>
+          <option value="护眼类">护眼类</option><option value="祛湿减肥类">祛湿减肥类</option>
+          <option value="排便类">排便类</option><option value="关节类">关节类</option>
+          <option value="耳问题类">耳问题类</option><option value="皮肤类">皮肤类</option>
+          <option value="美白祛斑类">美白祛斑类</option><option value="口臭类">口臭类</option>
+        </select>
+        <select id="f-age" onchange="loadVideos()">
+          <option value="">全部年龄段</option>
+          <option value="30-40">30-40</option><option value="40-50">40-50</option>
+          <option value="50+">50+</option><option value="40+">40+</option>
+        </select>
+        <select id="f-explosive" onchange="loadVideos()">
+          <option value="">全部状态</option>
+          <option value="1">仅爆量</option><option value="0">未爆量</option>
+        </select>
+        <input type="text" id="f-keyword" placeholder="搜索编号、结构分析、备注..." oninput="debounceSearch()">
+      </div>
+
+      <div class="table-wrap"><table><thead><tr>
+        <th>编号</th><th>制作类型</th><th>内容风格</th><th>痛点</th><th>年龄段</th>
+        <th>链接</th><th>结构分析</th><th>点赞</th><th>转化率</th><th>消耗</th>
+        <th>爆量</th><th>时间</th><th>操作</th>
+      </tr></thead><tbody id="video-tbody"><tr><td colspan="13" class="empty-row">加载中...</td></tr></tbody></table></div>
+      <div class="pagination" id="pagination"></div>
+    </div>
+
+    <div id="view-board" style="display:none;">
+      <div class="chart-section"><div class="chart-title">制作类型分布</div><div class="bar-chart" id="chart-make-type"></div></div>
+      <div class="chart-section"><div class="chart-title">内容风格分布（Top 10）</div><div class="bar-chart" id="chart-content-style"></div></div>
+      <div class="chart-section"><div class="chart-title">痛点选择分布</div><div class="bar-chart" id="chart-pain-point"></div></div>
+      <div class="chart-section"><div class="chart-title">年龄段分布</div><div class="bar-chart" id="chart-age-group"></div></div>
+      <div class="chart-section"><div class="chart-title">最近录入</div><div id="recent-list"></div></div>
+    </div>
+  </div>
+</div>
+
+<!-- 表单弹窗 -->
+<div class="modal-overlay" id="modal-form"><div class="modal">
+  <div class="modal-header"><h2 id="form-title">录入新视频</h2><button class="modal-close" onclick="closeModal('modal-form')">&times;</button></div>
+  <div class="modal-body"><form id="video-form" onsubmit="submitForm(event)">
+    <input type="hidden" id="form-id">
+    <div class="form-group"><label class="form-label">编号 <span class="req">*</span></label><input type="text" class="form-input" id="form-number" readonly style="background:#f5f5f5;"></div>
+    <div class="form-row">
+      <div class="form-group"><label class="form-label">制作类型 <span class="req">*</span></label><select class="form-select" id="form-make-type" onchange="updateContentStyles()" required><option value="">请选择</option><option value="AI类">AI类</option><option value="口播实拍类">口播实拍类</option></select></div>
+      <div class="form-group"><label class="form-label">内容风格 <span class="req">*</span></label><select class="form-select" id="form-content-style" required><option value="">请先选择制作类型</option></select></div>
+    </div>
+    <div class="form-row">
+      <div class="form-group"><label class="form-label">痛点选择 <span class="req">*</span></label><select class="form-select" id="form-pain-point" required><option value="">请选择</option><option value="护眼类">护眼类</option><option value="祛湿减肥类">祛湿减肥类</option><option value="排便类">排便类</option><option value="关节类">关节类</option><option value="耳问题类">耳问题类</option><option value="皮肤类">皮肤类</option><option value="美白祛斑类">美白祛斑类</option><option value="口臭类">口臭类</option></select></div>
+      <div class="form-group"><label class="form-label">年龄段（可多选）</label><div class="checkbox-group">
+        <label class="checkbox-item"><input type="checkbox" value="30-40"> 30-40</label>
+        <label class="checkbox-item"><input type="checkbox" value="40-50"> 40-50</label>
+        <label class="checkbox-item"><input type="checkbox" value="50+"> 50+</label>
+        <label class="checkbox-item"><input type="checkbox" value="40+"> 40+</label>
+      </div></div>
+    </div>
+    <div class="form-group"><label class="form-label">视频链接</label><input type="text" class="form-input" id="form-link" placeholder="快手视频链接（可选）"></div>
+    <div class="form-group"><label class="form-label">视频结构分析</label><textarea class="form-textarea" id="form-structure" placeholder="描述脚本结构、节奏、关键帧、开头黄金3秒、转化点等..."></textarea></div>
+    <div class="form-row">
+      <div class="form-group"><label class="form-label">点赞</label><input type="number" class="form-input" id="form-likes" placeholder="0" min="0"></div>
+      <div class="form-group"><label class="form-label">转化率/ROI</label><input type="text" class="form-input" id="form-conversion" placeholder="如 3.5% 或 1:2"></div>
+      <div class="form-group"><label class="form-label">投放消耗</label><input type="text" class="form-input" id="form-spend" placeholder="如 5000"></div>
+    </div>
+    <div class="form-group"><label class="form-label">是否爆量</label><div class="switch-row">
+      <label class="switch"><input type="checkbox" id="form-explosive"><span class="slider"></span></label>
+      <span id="explosive-label" style="color:#999;font-size:14px;">未标记</span>
+    </div></div>
+    <div class="form-group" id="explosive-reason-group" style="display:none;"><label class="form-label">爆量原因</label><textarea class="form-textarea" id="form-explosive-reason" placeholder="为什么判定为爆量？"></textarea></div>
+    <div class="form-group"><label class="form-label">备注</label><textarea class="form-textarea" id="form-note" placeholder="其他需要记录的信息..."></textarea></div>
+    <div style="display:flex;gap:10px;justify-content:flex-end;margin-top:24px;">
+      <button type="button" class="btn btn-gray" onclick="closeModal('modal-form')">取消</button>
+      <button type="submit" class="btn btn-blue">保存</button>
+    </div>
+  </form></div>
+</div></div>
+
+<!-- 详情弹窗 -->
+<div class="modal-overlay" id="modal-detail"><div class="modal">
+  <div class="modal-header"><h2 id="detail-title">视频详情</h2><button class="modal-close" onclick="closeModal('modal-detail')">&times;</button></div>
+  <div class="modal-body" id="detail-body"></div>
+</div></div>
+
+<div class="toast" id="toast"></div>
+
+<script>
+// ===== 配置 =====
+const STYLE_MAP = {
+  'AI类': ['实验类', '痛点口述类', '痛点夸张类', '卖惨带货类', '医患对话类', '人设类', '剧情冲突类', '采访类'],
+  '口播实拍类': ['剧情冲突类', '单人口播偏方类', '单人口播痛点类', '单人口播噱头类', '专家人设类', '剧情痛点类', '新闻故事类', '前后对比类']
+};
+
+let currentPage = 1, currentPageSize = 50, sidebarFilter = { type: 'all', value: null }, searchTimer = null;
+
+function fmtTime(ts) {
+  if (!ts) return '-';
+  const d = new Date(ts);
+  if (isNaN(d.getTime())) return String(ts);
+  return d.toLocaleString('zh-CN', { hour12: false });
+}
+
+async function api(url, opts = {}) {
+  const res = await fetch(url, { headers: { 'Content-Type': 'application/json' }, ...opts });
+  if (!res.ok) { const err = await res.json().catch(() => ({ error: '请求失败' })); throw new Error(err.error || '请求失败'); }
+  return res.json();
+}
+
+async function init() {
+  await loadSidebarStats();
+  await loadVideos();
+  document.getElementById('form-explosive').addEventListener('change', e => {
+    document.getElementById('explosive-reason-group').style.display = e.target.checked ? 'block' : 'none';
+    document.getElementById('explosive-label').textContent = e.target.checked ? '🔥 爆量' : '未标记';
+    document.getElementById('explosive-label').style.color = e.target.checked ? '#ff4d4f' : '#999';
+  });
+}
+
+async function loadSidebarStats() {
+  const stats = await api('/api/stats');
+  document.getElementById('count-all').textContent = stats.total;
+  document.getElementById('count-explosive').textContent = stats.explosive;
+  document.getElementById('stat-total').textContent = stats.total;
+  document.getElementById('stat-explosive').textContent = stats.explosive;
+  document.getElementById('stat-rate').textContent = stats.explosiveRate + '%';
+  let ai = 0, live = 0;
+  stats.byMakeType.forEach(r => { if (r.key === 'AI类') ai = r.count; if (r.key === '口播实拍类') live = r.count; });
+  document.getElementById('count-ai').textContent = ai;
+  document.getElementById('count-live').textContent = live;
+  document.getElementById('stat-ai').textContent = ai;
+  const pm = { '护眼类': 'count-pp-1', '祛湿减肥类': 'count-pp-2', '排便类': 'count-pp-3', '关节类': 'count-pp-4', '耳问题类': 'count-pp-5', '皮肤类': 'count-pp-6', '美白祛斑类': 'count-pp-7', '口臭类': 'count-pp-8' };
+  Object.values(pm).forEach(id => document.getElementById(id).textContent = '0');
+  stats.byPainPoint.forEach(r => { if (pm[r.key]) document.getElementById(pm[r.key]).textContent = r.count; });
+}
+
+async function loadVideos() {
+  const params = new URLSearchParams();
+  const mt = document.getElementById('f-make-type').value;
+  const cs = document.getElementById('f-content-style').value;
+  const pp = document.getElementById('f-pain-point').value;
+  const ag = document.getElementById('f-age').value;
+  const ex = document.getElementById('f-explosive').value;
+  const kw = document.getElementById('f-keyword').value;
+
+  if (sidebarFilter.type === 'explosive') params.set('is_explosive', '1');
+  else if (sidebarFilter.type === 'make_type') { params.set('make_type', sidebarFilter.value); document.getElementById('f-make-type').value = sidebarFilter.value; }
+  else if (sidebarFilter.type === 'pain_point') { params.set('pain_point', sidebarFilter.value); document.getElementById('f-pain-point').value = sidebarFilter.value; }
+
+  if (mt && !params.has('make_type')) params.set('make_type', mt);
+  if (cs) params.set('content_style', cs);
+  if (pp && !params.has('pain_point')) params.set('pain_point', pp);
+  if (ag) params.set('age_group', ag);
+  if (ex && !params.has('is_explosive')) params.set('is_explosive', ex);
+  if (kw) params.set('keyword', kw);
+  params.set('page', currentPage); params.set('pageSize', currentPageSize);
+
+  const data = await api('/api/videos?' + params.toString());
+  renderTable(data);
+}
+
+function renderTable(data) {
+  const tbody = document.getElementById('video-tbody');
+  if (data.items.length === 0) {
+    tbody.innerHTML = '<tr><td colspan="13" class="empty-row">暂无数据，点击右上角"录入新视频"开始添加</td></tr>';
+  } else {
+    tbody.innerHTML = data.items.map(v => {
+      const mtTag = v.make_type === 'AI类' ? '<span class="tag tag-ai">AI类</span>' : v.make_type === '口播实拍类' ? '<span class="tag tag-live">口播</span>' : '<span class="tag tag-gray">-</span>';
+      const exTag = v.is_explosive ? '<span class="tag tag-fire">🔥爆量</span>' : '<span class="tag tag-gray">-</span>';
+      const link = v.video_link ? `<a href="${v.video_link}" target="_blank" class="video-link-icon" onclick="event.stopPropagation()">🔗</a>` : '<span style="color:#ccc;">-</span>';
+      const st = v.structure_analysis ? (v.structure_analysis.length > 25 ? v.structure_analysis.substring(0, 25) + '...' : v.structure_analysis) : '-';
+      return `<tr onclick="openDetail('${v.id}')">
+        <td><strong>${v.video_number || '-'}</strong></td>
+        <td>${mtTag}</td><td>${v.content_style || '-'}</td><td>${v.pain_point || '-'}</td>
+        <td><span class="tag tag-green">${v.age_groups || '-'}</span></td>
+        <td onclick="event.stopPropagation()">${link}</td>
+        <td style="max-width:180px;color:#666;font-size:12px;">${st}</td>
+        <td>${v.likes || '-'}</td><td>${v.conversion_rate || '-'}</td><td>${v.ad_spend || '-'}</td>
+        <td>${exTag}</td><td style="color:#999;font-size:12px;">${fmtTime(v.created_at)}</td>
+        <td onclick="event.stopPropagation()">
+          <button class="btn btn-sm btn-blue" onclick="openEdit('${v.id}')">编辑</button>
+          <button class="btn btn-sm btn-danger" onclick="deleteVideo('${v.id}')">删除</button>
+        </td></tr>`;
+    }).join('');
+  }
+
+  const pg = document.getElementById('pagination');
+  if (data.totalPages <= 1) {
+    pg.innerHTML = `<span class="info">共 ${data.total} 条</span>`;
+  } else {
+    let h = `<button onclick="goPage(${currentPage - 1})" ${currentPage <= 1 ? 'disabled' : ''}>上一页</button>`;
+    for (let i = 1; i <= data.totalPages; i++) {
+      if (i === 1 || i === data.totalPages || Math.abs(i - currentPage) <= 2) h += `<button class="${i === currentPage ? 'active' : ''}" onclick="goPage(${i})">${i}</button>`;
+      else if (Math.abs(i - currentPage) === 3) h += '<span class="info">...</span>';
+    }
+    h += `<button onclick="goPage(${currentPage + 1})" ${currentPage >= data.totalPages ? 'disabled' : ''}>下一页</button>`;
+    h += `<span class="info">共 ${data.total} 条 / ${data.totalPages} 页</span>`;
+    pg.innerHTML = h;
+  }
+}
+
+function goPage(p) { currentPage = p; loadVideos(); }
+function filterBy(type, value, el) {
+  document.querySelectorAll('.sidebar-item').forEach(e => e.classList.remove('active'));
+  el.classList.add('active');
+  if (type === 'all') { sidebarFilter = { type: 'all', value: null }; document.getElementById('f-make-type').value = ''; document.getElementById('f-pain-point').value = ''; document.getElementById('f-explosive').value = ''; }
+  else if (type === 'explosive') sidebarFilter = { type: 'explosive', value: null };
+  else sidebarFilter = { type, value };
+  currentPage = 1; loadVideos();
+}
+function debounceSearch() { clearTimeout(searchTimer); searchTimer = setTimeout(() => { currentPage = 1; loadVideos(); }, 350); }
+
+function switchTab(tab) {
+  document.querySelectorAll('.tab').forEach(t => t.classList.remove('active'));
+  if (tab === 'list') { document.getElementById('tab-list').classList.add('active'); document.getElementById('view-list').style.display = 'block'; document.getElementById('view-board').style.display = 'none'; }
+  else { document.getElementById('tab-board').classList.add('active'); document.getElementById('view-list').style.display = 'none'; document.getElementById('view-board').style.display = 'block'; loadBoard(); }
+}
+
+async function loadBoard() {
+  const stats = await api('/api/stats');
+  renderChart('chart-make-type', stats.byMakeType, 'blue');
+  renderChart('chart-content-style', stats.byContentStyle.slice(0, 10), 'orange');
+  renderChart('chart-pain-point', stats.byPainPoint, 'red');
+  const ageData = Object.entries(stats.byAgeGroup).map(([k, v]) => ({ key: k, count: v }));
+  renderChart('chart-age-group', ageData, 'green');
+  const rl = document.getElementById('recent-list');
+  if (stats.recent.length === 0) { rl.innerHTML = '<div style="text-align:center;color:#999;padding:20px;">暂无数据</div>'; }
+  else {
+    rl.innerHTML = stats.recent.map(v => `
+      <div style="display:flex;justify-content:space-between;padding:10px 0;border-bottom:1px solid #f5f5f5;">
+        <div><strong>${v.video_number}</strong>
+          <span class="tag tag-${v.make_type === 'AI类' ? 'ai' : 'live'}" style="margin-left:8px;">${v.make_type || '-'}</span>
+          <span style="margin-left:8px;color:#666;">${v.content_style || ''} · ${v.pain_point || ''}</span>
+          ${v.is_explosive ? '<span class="tag tag-fire" style="margin-left:8px;">🔥</span>' : ''}</div>
+        <div style="color:#999;font-size:12px;">${fmtTime(v.created_at)}</div></div>`).join('');
+  }
+}
+function renderChart(elId, data, color) {
+  const el = document.getElementById(elId);
+  if (!data || data.length === 0) { el.innerHTML = '<div style="text-align:center;color:#999;padding:20px;">暂无数据</div>'; return; }
+  const max = Math.max(...data.map(d => d.count), 1);
+  el.innerHTML = data.map(d => `<div class="bar-row"><div class="bar-label">${d.key || '未分类'}</div><div class="bar-track"><div class="bar-fill ${color}" style="width:${(d.count / max * 100).toFixed(1)}%">${d.count}${d.explosive_count ? ' (爆量' + d.explosive_count + ')' : ''}</div></div></div>`).join('');
+}
+
+function updateContentStyles() {
+  const mt = document.getElementById('form-make-type').value;
+  const sel = document.getElementById('form-content-style');
+  sel.innerHTML = mt ? '<option value="">请选择</option>' + STYLE_MAP[mt].map(s => `<option value="${s}">${s}</option>`).join('') : '<option value="">请先选择制作类型</option>';
+}
+
+async function openForm() {
+  document.getElementById('form-title').textContent = '录入新视频';
+  document.getElementById('video-form').reset();
+  document.getElementById('form-id').value = '';
+  document.getElementById('form-content-style').innerHTML = '<option value="">请先选择制作类型</option>';
+  document.getElementById('explosive-reason-group').style.display = 'none';
+  document.getElementById('explosive-label').textContent = '未标记';
+  document.getElementById('explosive-label').style.color = '#999';
+  document.querySelectorAll('.checkbox-item').forEach(c => c.classList.remove('checked'));
+  try { const res = await api('/api/next-number'); document.getElementById('form-number').value = res.number; }
+  catch (e) { document.getElementById('form-number').value = 'KS-001'; }
+  document.getElementById('modal-form').classList.add('show');
+}
+
+async function openEdit(id) {
+  try {
+    const v = await api('/api/videos/' + id);
+    document.getElementById('form-title').textContent = '编辑 - ' + v.video_number;
+    document.getElementById('form-id').value = v.id;
+    document.getElementById('form-number').value = v.video_number;
+    document.getElementById('form-make-type').value = v.make_type || '';
+    updateContentStyles();
+    setTimeout(() => { document.getElementById('form-content-style').value = v.content_style || ''; }, 50);
+    document.getElementById('form-pain-point').value = v.pain_point || '';
+    document.querySelectorAll('.checkbox-item input').forEach(cb => {
+      cb.checked = (v.age_groups || '').split(',').map(s => s.trim()).includes(cb.value);
+      cb.closest('.checkbox-item').classList.toggle('checked', cb.checked);
+    });
+    document.getElementById('form-link').value = v.video_link || '';
+    document.getElementById('form-structure').value = v.structure_analysis || '';
+    document.getElementById('form-likes').value = v.likes || '';
+    document.getElementById('form-conversion').value = v.conversion_rate || '';
+    document.getElementById('form-spend').value = v.ad_spend || '';
+    document.getElementById('form-explosive').checked = !!v.is_explosive;
+    document.getElementById('form-explosive-reason').value = v.explosive_reason || '';
+    document.getElementById('form-note').value = v.note || '';
+    document.getElementById('explosive-reason-group').style.display = v.is_explosive ? 'block' : 'none';
+    document.getElementById('explosive-label').textContent = v.is_explosive ? '🔥 爆量' : '未标记';
+    document.getElementById('explosive-label').style.color = v.is_explosive ? '#ff4d4f' : '#999';
+    document.getElementById('modal-form').classList.add('show');
+  } catch (e) { showToast(e.message, 'error'); }
+}
+
+document.addEventListener('change', e => {
+  if (e.target.type === 'checkbox' && e.target.closest('.checkbox-item'))
+    e.target.closest('.checkbox-item').classList.toggle('checked', e.target.checked);
+});
+
+async function submitForm(e) {
+  e.preventDefault();
+  const id = document.getElementById('form-id').value;
+  const ageGroups = Array.from(document.querySelectorAll('.checkbox-item input:checked')).map(cb => cb.value).join(', ');
+  const body = {
+    video_number: document.getElementById('form-number').value,
+    make_type: document.getElementById('form-make-type').value,
+    content_style: document.getElementById('form-content-style').value,
+    pain_point: document.getElementById('form-pain-point').value,
+    age_groups: ageGroups,
+    video_link: document.getElementById('form-link').value,
+    structure_analysis: document.getElementById('form-structure').value,
+    likes: parseInt(document.getElementById('form-likes').value) || 0,
+    conversion_rate: document.getElementById('form-conversion').value,
+    ad_spend: document.getElementById('form-spend').value,
+    is_explosive: document.getElementById('form-explosive').checked,
+    explosive_reason: document.getElementById('form-explosive-reason').value,
+    note: document.getElementById('form-note').value
+  };
+  try {
+    if (id) await api('/api/videos/' + id, { method: 'PUT', body: JSON.stringify(body) });
+    else await api('/api/videos', { method: 'POST', body: JSON.stringify(body) });
+    closeModal('modal-form');
+    showToast(id ? '更新成功' : '录入成功', 'success');
+    await loadSidebarStats(); await loadVideos();
+  } catch (err) { showToast(err.message, 'error'); }
+}
+
+async function openDetail(id) {
+  try {
+    const v = await api('/api/videos/' + id);
+    document.getElementById('detail-title').textContent = '详情 - ' + v.video_number;
+    const mtTag = v.make_type === 'AI类' ? '<span class="tag tag-ai">AI类</span>' : '<span class="tag tag-live">口播</span>';
+    const exTag = v.is_explosive ? '<span class="tag tag-fire">🔥爆量</span>' : '';
+    let html = `<div style="margin-bottom:14px;">${mtTag} ${exTag}</div>`;
+    html += kv('编号', v.video_number) + kv('制作类型', v.make_type) + kv('内容风格', v.content_style) + kv('痛点选择', v.pain_point) + kv('年龄段', v.age_groups);
+    if (v.video_link) html += kv('视频链接', `<a href="${v.video_link}" target="_blank" style="color:#4f7cff;">${v.video_link}</a>`);
+    if (v.structure_analysis) html += kv('结构分析', `<pre style="white-space:pre-wrap;font-family:inherit;margin:0;font-size:14px;">${v.structure_analysis}</pre>`);
+    html += kv('点赞', v.likes || '-') + kv('转化率/ROI', v.conversion_rate || '-') + kv('投放消耗', v.ad_spend || '-');
+    if (v.explosive_reason) html += kv('爆量原因', v.explosive_reason);
+    if (v.note) html += kv('备注', v.note);
+    html += kv('创建时间', fmtTime(v.created_at));
+    html += `<div style="display:flex;gap:10px;margin-top:20px;"><button class="btn btn-blue" onclick="closeModal('modal-detail');openEdit('${v.id}')">编辑</button><button class="btn btn-gray" onclick="closeModal('modal-detail')">关闭</button></div>`;
+    document.getElementById('detail-body').innerHTML = html;
+    document.getElementById('modal-detail').classList.add('show');
+  } catch (e) { showToast(e.message, 'error'); }
+}
+function kv(l, v) { return `<div class="detail-row"><div class="detail-label">${l}</div><div class="detail-value">${v || '-'}</div></div>`; }
+
+async function deleteVideo(id) {
+  if (!confirm('确定删除这条记录？')) return;
+  try { await api('/api/videos/' + id, { method: 'DELETE' }); showToast('删除成功', 'success'); await loadSidebarStats(); await loadVideos(); }
+  catch (e) { showToast(e.message, 'error'); }
+}
+
+function exportCSV() {
+  const params = new URLSearchParams();
+  const mt = document.getElementById('f-make-type').value, cs = document.getElementById('f-content-style').value,
+    pp = document.getElementById('f-pain-point').value, ex = document.getElementById('f-explosive').value,
+    kw = document.getElementById('f-keyword').value;
+  if (mt) params.set('make_type', mt); if (cs) params.set('content_style', cs);
+  if (pp) params.set('pain_point', pp); if (ex) params.set('is_explosive', ex);
+  if (kw) params.set('keyword', kw);
+  window.open('/api/export?' + params.toString(), '_blank');
+}
+
+function closeModal(id) { document.getElementById(id).classList.remove('show'); }
+function showToast(msg, type = '') { const t = document.getElementById('toast'); t.textContent = msg; t.className = 'toast show ' + type; setTimeout(() => t.classList.remove('show'), 2500); }
+
+document.getElementById('f-make-type').addEventListener('change', function() {
+  const csSel = document.getElementById('f-content-style');
+  if (!this.value) csSel.innerHTML = '<option value="">全部内容风格</option>';
+  else csSel.innerHTML = '<option value="">全部内容风格</option>' + STYLE_MAP[this.value].map(s => `<option value="${s}">${s}</option>`).join('');
+  loadVideos();
+});
+
+init();
+</script>
+</body>
+</html>
